@@ -40,7 +40,8 @@ docker compose up -d --build    # https://<SITE_ADDRESS>
   remembers the exception for as long as the certificate stays the same. Caddy's own CA (`tls internal`) was used
   before and renewed the certificate every 12 hours, and each renewal brought the warning back.
 - The web UI has no login: anyone who can reach port 443 can use it, so keep it on a trusted LAN. If the server's IP
-  changes, set the new one in `SITE_ADDRESS`, run `sh caddy/make-cert.sh` again, then `docker compose up -d --force-recreate caddy`.
+  changes, set the new one in `SITE_ADDRESS`, run `sh caddy/make-cert.sh` again, then `docker compose up -d --no-deps --force-recreate caddy`
+  (without `--no-deps` compose also rebuilds the app image).
 - Port 8796 is open only on the server's localhost. Google OAuth only redirects to `localhost`: to (re)connect Gmail,
   open the app once through `ssh -L 8796:127.0.0.1:8796 <server>` at `http://localhost:8796`.
 
