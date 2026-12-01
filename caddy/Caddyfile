@@ -1,7 +1,4 @@
 {
-	# Caddy runs in Docker and cannot add its root CA to any trust store.
-	# Each device imports caddy/data/caddy/pki/authorities/local/root.crt by hand (see README).
-	skip_install_trust
 	# Browsers send no server name (SNI) when the address is an IP. Inside Docker the connection
 	# arrives on the container's IP, so without this Caddy finds no certificate and the handshake fails.
 	default_sni {$SITE_ADDRESS}
@@ -9,7 +6,10 @@
 
 # SITE_ADDRESS (in .env) is the address people open, e.g. the server's LAN IP.
 # HTTP on port 80 redirects here automatically.
+# The certificate is self-signed and lasts 10 years (caddy/make-cert.sh). Caddy never renews it, so the exception a
+# browser saves for it keeps working. Caddy's own CA (`tls internal`) renewed every 12 hours, and each renewal
+# brought the browser warning back.
 {$SITE_ADDRESS} {
-	tls internal
+	tls /certs/site.crt /certs/site.key
 	reverse_proxy invoices:8796
 }

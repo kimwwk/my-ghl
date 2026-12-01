@@ -46,6 +46,7 @@ next-env.d.ts
 /docs/screenshots/
 /docs/ghl-reference/
 
-# Caddy state on the server: the local CA (root + private key) and certificates
+# Caddy on the server: the site certificate and its private key, and Caddy's state
+/caddy/certs/
 /caddy/data/
 /caddy/config/

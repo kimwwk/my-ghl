@@ -28,18 +28,19 @@ The server builds the image itself from this repo (no registry). Caddy runs besi
 git clone https://github.com/kimwwk/my-ghl.git /opt/my-ghl && cd /opt/my-ghl
 cp .env.example .env            # set INVOICE_API_TOKEN, and SITE_ADDRESS to the server's LAN IP
 mkdir -p data && chown 1000:1000 data   # the container runs as uid 1000 (node)
+sh caddy/make-cert.sh           # the HTTPS certificate for SITE_ADDRESS
 docker compose up -d --build    # https://<SITE_ADDRESS>
 ```
 
 - `data/` (the SQLite DB, imports, logo, outbox) is mounted at `/data` and survives rebuilds. `restart: unless-stopped`
   brings both containers back after a crash or reboot.
-- HTTPS: Caddy listens on 443 (port 80 redirects to it) and issues the certificate from its own CA, so a browser warns
-  until the device trusts that CA's root. Copy `caddy/data/caddy/pki/authorities/local/root.crt` from the server and
-  import it (Windows: double-click > Install Certificate > Current User > Trusted Root Certification Authorities, then
-  restart the browser). The root lasts 10 years and Caddy renews the site certificate itself. `caddy/data/` also holds
-  the CA's private key: it is gitignored, and keep it off other machines.
+- HTTPS: Caddy listens on 443 (port 80 redirects to it) with the self-signed certificate that `caddy/make-cert.sh`
+  writes to `caddy/certs/` (gitignored; the private key stays on the server). It lasts 10 years and Caddy never renews
+  it. Each browser warns the first time: accept the risk once (Firefox: Advanced > Accept the Risk and Continue) and it
+  remembers the exception for as long as the certificate stays the same. Caddy's own CA (`tls internal`) was used
+  before and renewed the certificate every 12 hours, and each renewal brought the warning back.
 - The web UI has no login: anyone who can reach port 443 can use it, so keep it on a trusted LAN. If the server's IP
-  changes, set the new one in `SITE_ADDRESS` and run `docker compose up -d`.
+  changes, set the new one in `SITE_ADDRESS`, run `sh caddy/make-cert.sh` again, then `docker compose up -d --force-recreate caddy`.
 - Port 8796 is open only on the server's localhost. Google OAuth only redirects to `localhost`: to (re)connect Gmail,
   open the app once through `ssh -L 8796:127.0.0.1:8796 <server>` at `http://localhost:8796`.
 
